@@ -17,7 +17,7 @@ plt.rcParams['figure.figsize'] = (12, 7)
 plt.rcParams['font.size'] = 12
 
 # =============================================
-# 1. MƏLUMAT DƏSTİNİN YARADILMASI (2022–2025 real məlumatlar)
+# 1. MƏLUMAT DƏSTİNİN YARADILMASI 
 # =============================================
 data = {
     'Ölkə': ['Sinqapur', 'Cənubi Koreya', 'Estoniya', 'İsveçrə', 'Finlandiya', 'Danimarka',
@@ -40,10 +40,6 @@ df['PISA_Orta'] = df[['PISA_Riyaziyyat', 'PISA_Oxu', 'PISA_Təbiət']].mean(axis
 # Əsas analiz üçün ilk 6 ölkə
 top6 = ['Sinqapur', 'Cənubi Koreya', 'Estoniya', 'İsveçrə', 'Finlandiya', 'Danimarka']
 df_top6 = df[df['Ölkə'].isin(top6)].copy()
-
-# =============================================
-# 2. SLAYDLAR ÜÇÜN QRAFİKLƏR
-# =============================================
 
 # Slayd 10 — PISA üzrə ilk 6 ölkə
 plt.figure()
@@ -127,6 +123,3 @@ sns.pairplot(df_top6[['PISA_Orta', 'Təhsil_Xərcləri_%ÜDM', 'Peşə_Təhsili_
              diag_kind='kde')
 plt.suptitle('İlk 6 ölkənin əsas göstəricilərinin Pairplot-u', y=1.02)
 plt.show()
-
-print("\nHAMISI HAZIRDIR! Bütün qrafiklər çəkildi, rəqəmlər hesablandı.")
-print("Hüceyrələri bir-bir işə salıb skrinşotları prezentasiyaya əlavə edin.")
