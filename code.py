@@ -1,3 +1,4 @@
+pip install pandas numpy matplotlib seaborn scipy scikit-learn
 
 import pandas as pd
 import numpy as np
@@ -123,3 +124,4 @@ sns.pairplot(df_top6[['PISA_Orta', 'Təhsil_Xərcləri_%ÜDM', 'Peşə_Təhsili_
              diag_kind='kde')
 plt.suptitle('İlk 6 ölkənin əsas göstəricilərinin Pairplot-u', y=1.02)
 plt.show()
+
