@@ -1,0 +1,532 @@
+# Задание 1: Определить размер датасета (строки/столбцы) и объяснить показатели.
+# Объяснение: shape показывает (114, 8) — 114 записей по 19 странам за 6 лет. Показатели: arrivals — туристы (млн), revenue — доход (млрд USD), spend — средние траты, infrastructure — индекс инфраструктуры (0-100).
+# Вердикт: Данные охватывают ключевые аспекты туризма, полезны для сравнения.
+print("Размер датасета:", df.shape)
+print(df.columns)
+
+# Задание 2: Проверить null-значения и их влияние.
+# Объяснение: isnull().sum() покажет 0 null во всех столбцах. Если были — могли искажать средние, но здесь данные чистые.
+# Вердикт: Данные полные, анализ надёжный.
+print("Null-значения:\n", df.isnull().sum())
+
+# Задание 3: Среднее, мин, макс для туристов.
+# Объяснение: groupby('country') и agg для arrivals. Средние варьируют от 7.9 (China) до 95.9 (UK).
+# Вердикт: Европейские страны лидируют по туристам.
+tourists_stats = df.groupby('country')['international_arrivals_million'].agg(['mean', 'min', 'max'])
+print("Статистика по туристам:\n", tourists_stats)
+
+# Задание 4: Стандартное отклонение и CV для туристов.
+# Объяснение: std() — разброс, CV = std/mean*100 — относительная изменчивость. Высокий CV в развивающихся странах (e.g., Egypt ~14%).
+# Вердикт: Туристы стабильнее в развитых странах.
+df['cv_arrivals'] = df.groupby('country')['international_arrivals_million'].transform(lambda x: x.std() / x.mean() * 100)
+print("CV по странам:\n", df[['country', 'cv_arrivals']].drop_duplicates())
+
+# Задание 5: Интерквартили для revenue.
+# Объяснение: quantile([0.25,0.5,0.75]) — Q1~25.8, median~36.5, Q3~73.9. Распределение скошено вправо (больше высоких доходов).
+# Вердикт: Большинство стран имеют средние доходы, но есть лидеры.
+revenue_quartiles = df['tourism_revenue_billion_usd'].quantile([0.25, 0.5, 0.75])
+print("Интерквартили revenue:\n", revenue_quartiles)
+
+# Задание 6: Boxplot для revenue по статусу развития.
+# Объяснение: sns.boxplot сравнивает Developed и Developing. Развитые имеют выше медиану.
+# Вердикт: Развитые страны стабильнее и прибыльнее.
+plt.figure(figsize=(8,6))
+sns.boxplot(x='development_status', y='tourism_revenue_billion_usd', data=df)
+plt.title('Boxplot revenue по статусу')
+plt.show()
+
+# Задание 7: Анализ boxplot (гелір и изменчивость).
+# Объяснение: В Developed медиана выше (~60 млрд), разброс больше (IQR шире). В Developing ниже (~25 млрд), но outliers меньше.
+# Вердикт: Развитые имеют выше доходы, но и риски выше из-за изменчивости.
+# (Код для boxplot выше, здесь только вердикт)
+
+# Задание 8: Средние по статусу для arrivals и revenue.
+# Объяснение: groupby('development_status') и mean. Developed: arrivals~74 млн, revenue~59 млрд; Developing: ~23 млн, ~28 млрд.
+# Вердикт: Развитые доминируют по обоим показателям.
+status_means = df.groupby('development_status')[['international_arrivals_million', 'tourism_revenue_billion_usd']].mean()
+print("Средние по статусу:\n", status_means)
+
+# Задание 9: Scatter plot и корреляция arrivals-revenue.
+# Объяснение: sns.scatterplot и corr(). Корреляция ~0.65 — положительная, больше туристов = больше доходов, но не всегда (зависит от трат).
+# Вердикт: Логично: туристы приносят доход, но качество (траты) важно.
+plt.figure(figsize=(8,6))
+sns.scatterplot(x='international_arrivals_million', y='tourism_revenue_billion_usd', data=df)
+plt.title('Scatter arrivals vs revenue')
+plt.show()
+print("Корреляция:\n", df[['international_arrivals_million', 'tourism_revenue_billion_usd']].corr())
+
+# Задание 10: Средние по регионам для arrivals и revenue.
+# Объяснение: groupby('region') и mean. Europe лидирует (arrivals~80 млн, revenue~60 млрд); Africa ниже (~37 млн, ~31 млрд).
+# Вердикт: Европа — топ-регион, Азия растёт.
+region_means = df.groupby('region')[['international_arrivals_million', 'tourism_revenue_billion_usd']].mean()
+print("Средние по регионам:\n", region_means)
+
+# Задание 11: Pivot table revenue по region и status.
+# Объяснение: pivot_table с mean. Europe Developed ~60 млрд; Asia Developing ~30 млрд.
+# Вердикт: Развитые регионы (Europe, North America) прибыльнее.
+pivot_revenue = pd.pivot_table(df, values='tourism_revenue_billion_usd', index='region', columns='development_status', aggfunc='mean')
+print("Pivot revenue:\n", pivot_revenue)
+
+# Задание 12: Объяснение различий в pivot.
+# Объяснение: Высокие доходы в Europe — из-за лучшей инфраструктуры (индекс ~85), безопасности и сервиса; в Africa ниже из-за слабой инфраструктуры (~40-50).
+# Вердикт: Инфраструктура напрямую влияет на доходы, инвестиции нужны в слабые регионы.
+# (Нет кода, только вердикт)
+
+# Задание 13: Изменение revenue по годам.
+# Объяснение: groupby('year') и mean. С 2018-2023: колебания (падение в 2020 из-за COVID, рост после).
+# Вердикт: Пандемия ударила, но восстановление идёт.
+year_trends = df.groupby('year')['tourism_revenue_billion_usd'].mean()
+print("Средний revenue по годам:\n", year_trends)
+plt.plot(year_trends)
+plt.title('Revenue по годам')
+plt.show()
+
+# Задание 14: Новый столбец tourism_profile с lambda.
+# Объяснение: mean_arrivals = df['international_arrivals_million'].mean() ~45. Apply lambda: high-demand если > mean, иначе low.
+# Затем value_counts. High: ~60 стран-лет, low: ~54.
+# Вердикт: Полезно для политики: high — поддерживать, low — привлекать инвестиции.
+mean_arrivals = df['international_arrivals_million'].mean()
+df['tourism_profile'] = df['international_arrivals_million'].apply(lambda x: 'high-demand' if x > mean_arrivals else 'low-demand')
+profile_counts = df['tourism_profile'].value_counts()
+print("Категории:\n", profile_counts)
+
+# Задание 15: Концептуальные связи между переменными.
+# Объяснение: Arrivals растут → revenue растёт (причина: больше посетителей). Spend и infrastructure влияют на revenue (лучше сервис — выше траты).
+# Вердикт: Цепочка: инфраструктура → arrivals/spend → revenue. Инвестиции в infra окупаются.
+# (Нет кода, только вердикт)
+
+# Задание 16: Регрессия revenue от arrivals, spend, infrastructure.
+# Объяснение: OLS с sm. Коэффициенты: arrivals +0.5 (положит), spend +0.02, infra +0.3. R2 ~0.7 — модель хорошая.
+# Вердикт: Инвесторам: Europe Developed (France, Germany) — топ, растущие: Asia (Japan). Развивающиеся (Turkey) — потенциал с рисками.
+X = df[['international_arrivals_million', 'avg_spend_per_tourist_usd', 'tourism_infrastructure_index']]
+X = sm.add_constant(X)
+y = df['tourism_revenue_billion_usd']
+model = sm.OLS(y, X).fit()
+print(model.summary())
+
+
+
+
+# Импорт библиотеки NumPy
+import numpy as np
+
+# Создание array из списка (1D)
+arr1 = [1, 52, 35, 96]  # Обычный список
+narr1 = np.array(arr1)  # Преобразование в NumPy array
+# type(narr1) -> <class 'numpy.ndarray'>
+# narr1.shape -> (4,)  # Форма массива
+
+# Создание 2D array
+arr2 = [[1, 47, 24, 36, 52], [41, 22, 12, 21, 42]]
+narr2 = np.array(arr2)  # 2D массив
+
+# Создание 3D array (пример с 3 строками)
+arr3 = [[1, 47, 24, 36, 52], [41, 22, 12, 21, 42], [21, 32, 12, 11, 42]]
+narr3 = np.array(arr3)
+
+# Специальные массивы
+narr4 = np.zeros((4, 2))  # Массив нулей: [[0. 0.] ...]
+narr5 = np.ones((2, 3, 4))  # Массив единиц (3D)
+narr6 = np.full((3, 2), 5)  # Массив заполненный 5: [[5 5] ...]
+narr7 = np.eye(2, 4, 1)  # Единичная матрица со сдвигом (диагональ на 1 позицию)
+
+# Создание matrix
+narr8 = np.matrix([[1, 2], [3, 4]])  # Из списка
+narr9 = np.matrix('1 2; 3 4; 5 6')  # Из строки (разделитель ; для строк)
+
+# Доступ и слайсинг
+# 1D: narr1[2] -> 35
+# 2D: narr2[0] -> [1 47 24 36 52] (строка)
+#     narr2[0][1] -> 47 (элемент)
+#     narr2[:, 1] -> [47 22] (столбец)
+#     narr2[:, 1:3] -> [[47 24] [22 12]] (слайс столбцов)
+#     narr3[0:2, 1:3:2] -> [[47] [22]] (слайс с шагом)
+# 3D: narr3[2] -> [21 32 12 11 42]
+
+# Копирование и конкатенация
+b = narr1[:]  # Копия массива
+con = np.concatenate([narr1, b])  # [1 52 35 96 1 52 35 96]
+
+# Замена элементов
+narr1[1] = 25  # [1 25 35 96]
+
+# Типы данных
+c1 = np.array([11, 12])  # Авто: int32
+c2 = np.array([11.1, 12.7], dtype=np.int64)  # Принудительно int64 (округление): [11 12]
+c3 = np.array([11, 21], dtype=np.float64)  # Принудительно float64: [11. 21.]
+
+# Арифметика векторов (arrays)
+narr10 = np.array([14, 17, 20, 10])
+# narr10 + narr1  # Поэлементно
+# np.add(narr10, narr1)
+# narr1 - narr10
+# np.subtract(narr1, narr10)
+# narr1 / narr10
+# np.divide(narr10, narr1)
+# narr1 * narr10  # Hadamard (поэлементно)
+# np.dot(narr10, narr1)  # Скалярное произведение
+# np.absolute([-25, 12])  # [25 12]
+# np.amin(narr3) / np.min(narr3)  # Минимум
+# np.amax(narr3) / np.max(narr3)  # Максимум
+# np.add(3, narr10)  # +3 ко всем
+# np.all(narr5)  # True если все True
+# np.multiply(narr5, narr1)  # Поэлементно
+# np.exp(narr10)  # Экспонента
+
+# Арифметика матриц
+narr11 = np.matrix([[14, 16], [1, 5]])
+narr12 = np.matrix([[24, 18], [1, 3]])
+# narr12 + narr11
+# narr11 - narr12
+# narr11 * narr11  # Матричное умножение (для matrix)
+narr13 = np.matrix([5, 78, 63])
+narr13.T  # Транспонирование: [[5] [78] [63]]
+
+# Инверсия матрицы (только квадратная)
+from numpy.linalg import inv
+narr13 = np.matrix([[24, 18, 5], [1, 3, 6], [2, 3, 7]])
+inv(narr13)  # Инверсная матрица
+
+# Рандом
+arr = np.random.randn(2, 4)  # Нормальное распределение (2x4)
+
+# Статистика
+narr2.mean()  # Среднее: 29.8
+narr2.mean(axis=0)  # По столбцам: [21. 34.5 18. 28.5 47.]
+narr2.mean(axis=1)  # По строкам: [32. 27.6]
+narr2.sum()  # Сумма: 298
+narr2.sum(axis=1)  # По строкам: [160 138]
+narr2.sum(axis=0)  # По столбцам: [42 69 36 57 94]
+np.std(narr2)  # Стандартное отклонение: 15.555
+np.std(narr2, axis=0)  # По столбцам
+np.std(narr2, axis=1)  # По строкам
+
+# Сортировка
+unsorted = np.random.randn(10)
+sorted_arr = np.array(unsorted)
+sorted_arr.sort()  # Сортировка копии
+unsorted.sort()  # In-place сортировка
+
+# Уникальные элементы
+array = np.array([1, 2, 1, 4, 2, 1, 4, 2])
+np.unique(array)  # [1 2 4]
+
+# Мин/макс
+np.max(unsorted)  # Максимум
+np.min(unsorted)  # Минимум
+
+# Операции над множествами
+s1 = np.array(['desk', 'chair', 'bulb'])
+s2 = np.array(['lamp', 'bulb', 'chair'])
+np.intersect1d(s1, s2)  # ['bulb' 'chair'] (пересечение)
+np.union1d(s1, s2)  # ['bulb' 'chair' 'desk' 'lamp'] (объединение)
+np.setdiff1d(s1, s2)  # ['desk'] (разница s1 - s2)
+np.in1d(s1, s2)  # [False True True] (элементы s1 в s2)
+# Для 2D массивов аналогично, но с плоским представлением
+
+# Задача: Анализ пересечения клиентов (множества)
+product_A = {"Ali", "Aynur", "Nigar", "Eldar", "Fuad"}
+product_B = {"Aynur", "Nigar", "Rauf", "Eldar", "Lala"}
+# Оба: product_A & product_B
+# Только A: product_A - product_B
+# Только B: product_B - product_A
+# Общий охват: product_A | product_B
+
+# Бродкастинг (расширение размерностей для операций)
+start = np.zeros((4, 3))  # 4x3 нулей
+add_rows = np.array([1, 0, 2])  # 1D
+y = start + add_rows  # Бродкаст по строкам: [[1 0 2] ...]
+add_cols = np.array([[0, 1, 2, 3]]).T  # 4x1
+y = start + add_cols  # Бродкаст по столбцам: [[0 0 0] [1 1 1] ...]
+
+# Пример бродкастинга
+arrA = np.array([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]])  # 3x4
+narrB = np.array([[0, 1, 0]]).T  # 3x1
+arrA + narrB  # [[1 2 3 4] [6 7 8 9] [9 10 11 12]]
+
+# Рандомные распределения (с seaborn для графика, но фокус на NumPy)
+from numpy import random
+# import seaborn as sns  # Для distplot (устаревшее, лучше sns.histplot)
+dist_u = random.uniform(size=5)  # Равномерное распределение
+# sns.distplot(dist_u)  # График (не NumPy, но в ноутбуке)
+
+# ----------------------------------------------------------
+#-----------------------------------------------------------
+# PANDAS PANDAS PANDAS PANDAS PANDAS PANDAS PANDAS PANDAS 
+#-----------------------------------------------------------
+#-----------------------------------------------------------
+
+import pandas as pd
+import numpy as np
+
+# ───────────────────────────────────────────────
+# 1. Series — создание и базовый доступ
+# ───────────────────────────────────────────────
+
+# Из списка (автоматический индекс)
+s1 = pd.Series([10, 20, 30, 40])                    # 0:10, 1:20...
+
+# Из списка + свой индекс
+s2 = pd.Series([100, 'cat', 310, 'gog', 500],
+               index=['Amy', 'Bobby', 'Cat', 'Don', 'Emma'])
+
+# Из словаря (ключи → индексы)
+s3 = pd.Series({'Baku': 2300000, 'Ganja': 335000})
+
+# Доступ по метке (рекомендуется)
+s2.loc['Cat']                # одно значение
+s2.loc[['Amy', 'Emma']]      # несколько значений
+
+# Доступ по позиции (рекомендуется)
+s2.iloc[1]                   # второе значение
+s2.iloc[[0, 3, 4]]           # позиции 0,3,4
+
+# ───────────────────────────────────────────────
+# 2. DataFrame — создание
+# ───────────────────────────────────────────────
+
+# Из словаря (самый частый способ)
+df1 = pd.DataFrame({
+    'city': ['Baku', 'Ganja', 'Sumgayit'],
+    'pop':  [2300000, 335000, 341000],
+    'area': [2130, 1200, 90]
+})
+
+# Из списка списков + названия столбцов
+df2 = pd.DataFrame([
+    ['Aysel', 85, 'Riyaziyyat'],
+    ['Elvin', 92, 'Fizika'],
+    ['Nigar', 78, 'Riyaziyyat']
+], columns=['Name', 'Score', 'Subject'])
+
+# Из списка словарей
+df3 = pd.DataFrame([
+    {'ID': 1, 'Name': 'Aysel', 'Score': 85},
+    {'ID': 2, 'Name': 'Elvin', 'Score': 92}
+])
+
+# ───────────────────────────────────────────────
+# 3. Базовая информация и просмотр
+# ───────────────────────────────────────────────
+
+df1.head(5)          # первые 5 строк
+df1.tail(3)          # последние 3
+df1.sample(5)        # случайные 5
+
+df1.shape            # (строки, столбцы)
+df1.columns          # список названий столбцов
+df1.dtypes           # типы данных
+df1.info()           # полная информация
+
+# ───────────────────────────────────────────────
+# 4. Фильтрация (очень важно!)
+# ───────────────────────────────────────────────
+
+df1[df1['pop'] > 500000]                           # простой фильтр
+
+df1[(df1['pop'] > 300000) & (df1['area'] > 1000)]  # И (обязательно скобки!)
+
+df1[(df1['city'].str.contains('Baku')) | (df1['pop'] > 1000000)]  # ИЛИ
+
+df1[df1['city'].isin(['Baku', 'Ganja'])]           # значение из списка
+
+# ───────────────────────────────────────────────
+# 5. Сортировка
+# ───────────────────────────────────────────────
+
+df1.sort_values('pop')                       # по возрастанию
+df1.sort_values('pop', ascending=False)      # по убыванию
+
+df1.sort_values(['city', 'pop'])             # сначала по городу, потом по населению
+
+# ───────────────────────────────────────────────
+# 6. Удаление и очистка
+# ───────────────────────────────────────────────
+
+df1.drop('area', axis=1)                     # удалить столбец
+df1.drop(0, axis=0)                          # удалить строку по индексу
+
+df1.drop(df1[df1['pop'] < 100000].index)     # удалить по условию
+
+df1.dropna()                                 # удалить строки с NaN
+df1['pop'].fillna(0)                         # заполнить NaN нулями
+
+# ───────────────────────────────────────────────
+# 7. GroupBy + агрегация
+# ───────────────────────────────────────────────
+
+df1.groupby('city')['pop'].sum()             # сумма по городам
+df1.groupby('city')['pop'].mean()            # среднее
+df1.groupby('city')['pop'].count()           # количество записей
+
+# Несколько функций сразу
+df1.groupby('city')['pop'].agg(['mean', 'sum', 'max', 'count'])
+
+# Разные функции для разных столбцов
+df1.groupby('city').agg({
+    'pop': ['mean', 'sum'],
+    'area': 'max'
+})
+
+# ───────────────────────────────────────────────
+# 8. Pivot Table
+# ───────────────────────────────────────────────
+
+pd.pivot_table(df1,
+               index='city',
+               values='pop',
+               aggfunc='mean')
+
+pd.pivot_table(df1,
+               index=['city'],
+               values=['pop', 'area'],
+               aggfunc=['mean', 'sum'])
+
+# ───────────────────────────────────────────────
+# 9. Быстрые полезные методы
+# ───────────────────────────────────────────────
+
+df1['city'].value_counts()          # частота значений
+df1['city'].nunique()               # количество уникальных
+df1['city'].unique()                # массив уникальных
+
+df1['pop'].idxmax()                 # индекс максимума
+df1.loc[df1['pop'].idxmax()]        # вся строка с максимумом
+
+# ───────────────────────────────────────────────
+# 10. Самые частые ловушки (запомни!)
+# ───────────────────────────────────────────────
+
+# Ошибка: забыли присвоить
+# df.drop('col', axis=1)          # ничего не изменится!
+df = df.drop('col', axis=1)        # правильно
+
+# Ошибка: inplace + присвоение
+# df = df.drop(..., inplace=True) # df станет None!
+
+# Ошибка в фильтре
+# df[df.age > 30 & df.city == 'Baku']   # ошибка!
+df[(df.age > 30) & (df.city == 'Baku')]  # правильно
+
+# ----------------------------------------------------------
+#-----------------------------------------------------------
+# Basic Statistical Data Analysis  Basic Statistical Data Analysis
+#-----------------------------------------------------------
+#-----------------------------------------------------------
+
+# Импорты для статистики и моделирования
+import pandas as pd
+import numpy as np
+import seaborn as sns
+from sklearn import datasets
+import scipy.stats as stats
+import statsmodels.api as sm
+
+# Загрузка датасета iris из sklearn (в виде словаря)
+iris_data = datasets.load_iris()
+
+# Преобразование в удобный DataFrame
+df = pd.DataFrame(iris_data.data, columns=iris_data.feature_names)
+df['species'] = iris_data.target_names[iris_data.target]  # добавляем названия видов
+
+# --------------- Описательная статистика ---------------
+
+df.describe()                  # основные статистики по всем числовым столбцам
+
+# Среднее
+df['sepal length (cm)'].mean()          # или np.mean(df['sepal length (cm)'])
+# Медиана
+df['sepal length (cm)'].median()
+# Мода
+df['sepal length (cm)'].mode()
+# Размах
+df['sepal length (cm)'].max() - df['sepal length (cm)'].min()
+# Дисперсия (выборочная)
+df['sepal length (cm)'].var()
+# Стандартное отклонение
+df['sepal length (cm)'].std()
+
+# Корреляция Пирсона между двумя признаками
+stats.pearsonr(df['sepal length (cm)'], df['sepal width (cm)'])   # возвращает корреляцию и p-value
+
+# Асимметрия и эксцесс
+stats.skew(df['sepal length (cm)'])
+stats.kurtosis(df['sepal length (cm)'])
+
+# --------------- Доверительный интервал ---------------
+
+# Вариант 1: Z-критерий (известна σ генеральной совокупности)
+population = df['sepal length (cm)']
+sample = population.sample(50)
+sample_mean = sample.mean()
+z = stats.norm.ppf(0.975)                        # ~1.96 для 95%
+margin = z * (population.std() / np.sqrt(50))
+ci_z = (sample_mean - margin, sample_mean + margin)
+
+# Вариант 2: T-критерий (маленькая выборка, неизвестна σ)
+weights = [63.5, 81.3, 88.9, ...]               # пример данных
+n = len(weights)
+mean_w = np.mean(weights)
+sem = stats.sem(weights)                         # стандартная ошибка среднего
+t_val = stats.t.ppf(0.975, n-1)                  # t-значение для 95%
+margin_t = sem * t_val
+ci_t = (mean_w - margin_t, mean_w + margin_t)
+
+# --------------- Линейная регрессия (OLS) ---------------
+
+# Подготовка данных (seaborn версия iris)
+iris = sns.load_dataset('iris')
+
+X = iris[['sepal_width', 'petal_length']]     # независимые переменные
+X = sm.add_constant(X)                        # добавляем столбец единиц для intercept
+y = iris['sepal_length']                      # зависимая переменная
+
+model = sm.OLS(y, X)
+results = model.fit()
+
+print(results.summary())                      # красивая таблица с R², коэффициентами, p-value и т.д.
+# Пример вывода: R-squared ≈ 0.84 — модель объясняет 84% изменчивости sepal_length
+
+# ----------------------------------------------------------
+#-----------------------------------------------------------
+# Visual Visual Visual Visual Visual Visual Visual Visual Visual
+#-----------------------------------------------------------
+#-----------------------------------------------------------
+
+# Основные импорты для построения графиков
+import matplotlib.pyplot as plt          # основная библиотека для графиков
+import numpy as np
+import pandas as pd
+import seaborn as sns                    # красивые графики на основе matplotlib
+
+# Загрузка классического датасета iris
+iris = sns.load_dataset('iris')          # 150 строк, 5 столбцов: размеры чашелистиков/лепестков + вид
+
+# Показать тип и содержимое
+print(type(iris))                        # <class 'pandas.core.frame.DataFrame'>
+print(iris)                              # выводит весь датафрейм
+
+df = iris                                # просто удобное короткое имя
+df.head()                                # первые 5 строк для быстрого взгляда
+
+# Гистограммы — показывают распределение непрерывных числовых признаков
+# Все 4 числовых столбца — непрерывные одномерные переменные
+df.hist(bins=20, figsize=(12, 10), color='skyblue', edgecolor='black')
+# или отдельно по одному признаку:
+# sns.histplot(data=df, x='sepal_length', bins=20, kde=True)  # с кривой плотности
+
+# Пример временного ряда (осадки по регионам Индии) — не относится к iris
+# Предполагается, что есть датафреймы: annico, ch, er, tn с колонками 'YEAR' и 'ANNUAL'
+
+plt.figure(figsize=(15, 8))              # размер графика
+plt.plot(annico['YEAR'], annico['ANNUAL'], label='Андаманские острова')
+plt.plot(ch['YEAR'], ch['ANNUAL'], 'o--', color='red', label='Чхаттисгарх')
+plt.plot(er['YEAR'], er['ANNUAL'], 'o--', color='green', label='Восточный Раджастхан')
+plt.plot(tn['YEAR'], tn['ANNUAL'], 'o--', color='gold', label='Тамилнад')
+
+plt.ylabel('Годовое количество осадков (мм)')
+plt.xlabel('Год')
+plt.title('Временной ряд годовых осадков по регионам Индии')
+plt.legend()
+plt.grid(True, alpha=0.3)
+plt.show()
